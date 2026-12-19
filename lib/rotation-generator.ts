@@ -130,6 +130,11 @@ export function generateRotationSchedule(
     staff.map((_, p) => p),
   );
 
+  if (rotationMode(rules) === "zNLL") {
+    fillZnllGaps(ctx);
+    return out;
+  }
+
   // Weekenduri și sărbători: Z (12h) suplimentar pentru persoanele cu model săptămânal.
   if (rotationMode(rules) !== "weekly") return out;
   const dates = monthDays(year, month);
@@ -169,4 +174,49 @@ export function generateRotationSchedule(
   });
 
   return out;
+}
+
+/**
+ * Z N liber liber: ciclul nu ține cont de concedii, liberele fixate sau zilele indisponibile, deci
+ * pot rămâne nopți sau zile fără acoperire minimă. Aici golurile se umplu (întâi nopțile) cu
+ * persoane libere în ziua respectivă, doar dacă repausul permite; cel mai puțin încărcate primele.
+ * Ce nu se poate umple rămâne gol (validatorul îl semnalează).
+ */
+function fillZnllGaps(ctx: PatternPlacement): void {
+  const { year, month, staff, prefs, rules, previous, following, out } = ctx;
+  const dates = monthDays(year, month);
+  const previousDays = new Date(year, month, 0).getDate();
+  const holidays = holidayMapWithNextYear(year);
+  const patterns = personPatterns(staff, prefs, rules);
+  const restOpts = { shiftHours: rules.shiftHours, ...PATTERN_REST_OPTIONS, allowConsecutiveDays: false };
+  const read = (p: number) =>
+    staffShiftReader(out, previous, following, staff[p].id, dates.length, previousDays);
+  const eligible = staff.map((_, p) => p).filter((p) => patterns[p]?.type === "zNLL");
+  const hours = staff.map((m) =>
+    dates.reduce((sum, _d, di) => sum + (["Z", "N"].includes(out[shiftKey(m.id, di)] ?? "") ? 12 : 0), 0),
+  );
+
+  for (const shift of ["N", "Z"] as const) {
+    dates.forEach((date, di) => {
+      const workday = isWorkday(date, holidays);
+      const needed =
+        shift === "N" ? rules.nightMin : workday ? rules.weekdayDayMin : rules.weekendDayMin;
+      let have = staff.filter((m) => out[shiftKey(m.id, di)] === shift).length;
+      while (have < needed) {
+        const candidates = eligible
+          .filter(
+            (p) =>
+              !out[shiftKey(staff[p].id, di)] &&
+              !prefs[staff[p].id]?.unavailable.includes(di + 1) &&
+              restConflicts(read(p), di, shift, restOpts).length === 0,
+          )
+          .sort((a, b) => hours[a] - hours[b] || a - b);
+        if (candidates.length === 0) break;
+        const p = candidates[0];
+        out[shiftKey(staff[p].id, di)] = shift;
+        hours[p] += 12;
+        have++;
+      }
+    });
+  }
 }

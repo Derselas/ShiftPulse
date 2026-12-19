@@ -340,6 +340,33 @@ export function validateSchedule(
     };
   });
 
+  // Prea puține persoane pentru acoperirea cerută (12h cu noapte): ore necesare / normă.
+  if (rules.hasNights && rules.shiftHours === 12 && staff.length > 0) {
+    const workdayCount = dates.filter((d) => isWorkday(d, holidays)).length;
+    const requiredHours = dates.reduce(
+      (sum, d) =>
+        sum + 12 * ((isWorkday(d, holidays) ? rules.weekdayDayMin : rules.weekendDayMin) + rules.nightMin),
+      0,
+    );
+    const normHours = workdayCount * 8;
+    const people = staff.filter((m) => {
+      const ps = prefs[m.id]?.preferredShift ?? "any";
+      return ps === "any";
+    }).length;
+    // Ciclul Z N liber liber: 4 persoane decalate acoperă 1 Z + 1 N pe zi (ore ~6h/zi, peste normă).
+    const required =
+      rotation === "zNLL"
+        ? 4 * Math.max(rules.weekdayDayMin, rules.weekendDayMin, rules.nightMin)
+        : normHours > 0
+          ? Math.ceil(requiredHours / normHours)
+          : 0;
+    if (people < required) {
+      warnings.push(
+        `${prefix}Prea puține persoane: pentru acoperirea cerută (${rules.weekdayDayMin} zi + ${rules.nightMin} noapte pe zi) ai nevoie de minim ${required} persoane cu noapte, ai ${people}; pot rămâne ture neacoperite, mai ales la concedii`,
+      );
+    }
+  }
+
   // Echilibrul orelor de sărbătoare se judecă pe luna curentă + luna anterioară.
   const activeMembers = staff.filter((m) => (stats[m.id]?.targetShifts ?? 0) > 0);
   const previousTotals = activeMembers.map((m) => previousMonthPremium(previous, m.id, year, month));
