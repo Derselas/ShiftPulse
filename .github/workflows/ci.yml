@@ -23,4 +23,4 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /ShiftManager-Antigravity
+          NEXT_PUBLIC_BASE_PATH: /ShiftPulse

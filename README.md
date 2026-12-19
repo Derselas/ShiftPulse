@@ -2,7 +2,7 @@
 
 Aplicație web pentru planificarea turelor medicale (Next.js App Router + Tailwind CSS). **Fiecare utilizator lucrează privat și local, în propriul browser** (`localStorage`): fără conturi, fără server, fără ca datele să plece de pe dispozitiv.
 
-**Link public:** <https://derselas.github.io/ShiftManager-Antigravity/>
+**Link public:** <https://derselas.github.io/ShiftPulse/>
 
 > Versiunea curentă apare în subsolul aplicației (ex. `v1.1.14`) și crește automat la fiecare commit.
 
@@ -213,7 +213,7 @@ La fiecare commit, hook-ul `.githooks/pre-commit` rulează `scripts/bump-version
 Site-ul se publică **manual** din branch-ul `gh-pages`; CI-ul (`.github/workflows/ci.yml`) doar verifică (lint, tipuri, teste, build) și nu publică nimic.
 
 ```bash
-NEXT_PUBLIC_BASE_PATH=/ShiftManager-Antigravity npm run build
+NEXT_PUBLIC_BASE_PATH=/ShiftPulse npm run build
 # conținutul din ./out se copiază în branch-ul gh-pages (cu fișierul .nojekyll) și se face push
 ```
 După push, GitHub afișează un deployment nou în 1–2 minute; reîncarcă pagina cu **Ctrl+Shift+R**.
