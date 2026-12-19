@@ -84,6 +84,8 @@ export function validateSchedule(
     let n = 0;
     let t3 = 0;
     let c = 0;
+    let bo = 0;
+    let cfp = 0;
     let l = 0;
     let r = 0;
     let total = 0;
@@ -97,6 +99,8 @@ export function validateSchedule(
       if (s === "N") n++;
       if (s === "T3") t3++;
       if (s === "C") c++;
+      if (s === "BO") bo++;
+      if (s === "CFP") cfp++;
       if (s === "L") l++;
       if (s === "R") r++;
       total += shiftDurationHours(s);
@@ -139,6 +143,8 @@ export function validateSchedule(
       n: totalNights,
       t3,
       c,
+      bo,
+      cfp,
       l,
       r,
       overtime: overtimeInfo.earned,

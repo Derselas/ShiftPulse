@@ -233,7 +233,7 @@ export function fillNorm(
         const slotOf = (v: string | undefined): Slot => (v === "Z" ? 1 : v === "N" ? 2 : 0);
         const row = Array.from({ length: days }, (_, d) => {
           const v = next[shiftKey(m.id, d)];
-          return v === "C" || v === "L" || v === "R" ? ("lock" as const) : slotOf(v);
+          return v === "C" || v === "BO" || v === "CFP" || v === "L" || v === "R" ? ("lock" as const) : slotOf(v);
         });
         const cur = row.map((v) => (v === "lock" ? (0 as Slot) : v)) as Slot[];
         const others = current.dayCoverage.map((c, d) => ({

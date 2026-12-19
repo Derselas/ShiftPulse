@@ -47,7 +47,7 @@ export function computePersonNorm(
   let workingLeaveDays = 0;
   for (let i = 0; i < dates.length; i++) {
     const code = schedule[shiftKey(staffId, i)];
-    if ((code === "C" || code === "R") && isWorkday(dates[i], holidays)) {
+    if ((code === "C" || code === "BO" || code === "CFP" || code === "R") && isWorkday(dates[i], holidays)) {
       workingLeaveDays++;
     }
   }

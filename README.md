@@ -33,7 +33,7 @@ Aplicație web pentru planificarea turelor medicale (Next.js App Router + Tailwi
 - **Formate individuale** per persoană (tabul „Personal”), cu aceleași reguli ca la categorii.
 - **Rotații stricte**: T1/T2/T3 pe săptămână, sau Z Z liber liber.
 - **Ore suplimentare** pentru Z lucrat în weekend/sărbători de persoanele pe T1, cu zile libere compensatorii (R).
-- **Norma lunară** ajustată automat la concedii (`C`) și compensatorii (`R`).
+- **Norma lunară** ajustată automat la concedii (`C`), concediu medical (`BO`), concediu fără plată (`CFP`) și compensatorii (`R`). O persoană în BO sau CFP toată luna are norma 0 și nu primește ture.
 - **Calcul exact pe minute** al orelor de weekend și sărbători legale din România (inclusiv noaptea 31 decembrie → 1 ianuarie și trecerea între luni), cu echilibrare între persoane pe două luni.
 - **Buton „Completează norma”** pentru persoanele rămase sub normă.
 - **Drag-and-drop** pentru ture și pentru personal; butoane ↑ ↓ pentru telefon/tabletă.
@@ -76,7 +76,7 @@ Tab **Personal**:
 Apasă **✦ Generează** (pentru categoria selectată) sau **Generează tot**. Programul respectă repausul, acoperirea, indisponibilitățile și norma. Dacă rezultatul nu te mulțumește, apasă din nou: se încearcă alte combinații. Versiunile recente rămân în lista de versiuni, ca să poți reveni.
 
 ### 6. Corectează manual
-- **Click pe o celulă**: în modul implicit, fiecare click trece prin Z → N → T1 → T2 → T3 → C → L → R → gol. Dacă alegi o tură din selectorul de „pensulă”, click-ul pune (sau scoate) direct acea tură; „Șterge” golește celula.
+- **Click pe o celulă**: în modul implicit, fiecare click trece prin Z → N → T1 → T2 → T3 → C → BO → CFP → L → R → gol. Dacă alegi o tură din selectorul de „pensulă”, click-ul pune (sau scoate) direct acea tură; „Șterge” golește celula.
 - **Trage o tură** peste altă celulă ca să le muți sau să le schimbi.
 - Celulele cu problemă (repaus insuficient, zi indisponibilă etc.) sunt marcate; trecând mouse-ul peste ele vezi motivul.
 - Sub tabel vezi acoperirea zilnică (☀ zi / ☾ noapte) și avertismentele lunii.
@@ -99,7 +99,9 @@ Tabul **Reguli** permite modificarea acoperirii și opțiunilor pentru categorie
 | **T1** | Dimineață | 8h | 07:00–15:00 |
 | **T2** | După-masă | 8h | 14:00–22:00 |
 | **T3** | Noapte 8h (fostul N8) | 8h | 22:00–07:00 |
-| **C** | Concediu | — | reduce norma |
+| **C** | Concediu de odihnă (CO) | — | reduce norma |
+| **BO** | Concediu medical (boală) | — | reduce norma, nu intră în acoperire |
+| **CFP** | Concediu fără plată | — | reduce norma, nu intră în acoperire |
 | **L** | Liber | — | zi liberă fixată |
 | **R** | Liber compensator | — | recuperează 8h suplimentare |
 
@@ -111,7 +113,7 @@ Tabul **Reguli** permite modificarea acoperirii și opțiunilor pentru categorie
 - **Z → Z** consecutiv interzis. *Excepție* opțională: o singură pereche Z Z pe lună, izolată.
 - **T2 → dimineață (T1 sau Z):** interzis (repaus sub 12h).
 - **T3:** ziua următoare liberă (la rotații, nopțile T3 pot fi consecutive în aceeași săptămână).
-- **C, L, R:** zile de odihnă fixe, care nu se modifică la regenerare.
+- **C, BO, CFP, L, R:** zile de odihnă fixe, care nu se modifică la regenerare.
 - Regulile se verifică și peste granița dintre luni (o noapte pe 31 influențează 1 și 2 ale lunii următoare).
 
 ---
@@ -166,7 +168,7 @@ Butonul **⚖ Completează norma (n)** (n = câte persoane sunt sub normă) apar
 |---|---|
 | **↓ Backup complet JSON** | Toate categoriile, personalul, lunile și versiunile (format v4; se importă și v2/v3) |
 | **↑ Importă JSON** | Restaurează un backup; cere confirmare înainte să suprascrie |
-| **↓ Excel (CSV)** | Tabelul lunii, cu „Punct de lucru” și „Ore suplimentare” |
+| **↓ Excel (CSV)** | Tabelul lunii, cu „Punct de lucru”, concedii CO/BO/CFP și „Ore suplimentare” |
 | **Iconița calendar lângă nume** | `.ics` cu turele persoanei (import în Google/Apple/Outlook Calendar) |
 | **PDF / Tipărire** | Pagină A4 orizontală |
 
