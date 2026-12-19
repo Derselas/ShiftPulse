@@ -985,11 +985,41 @@ test("Z N liber liber: diferența de până la 12h față de normă nu dă avert
 
 test("Z N liber liber: Z Z consecutiv rămâne avertisment", () => {
   const staff = DEFAULT_STAFF.slice(0, 4);
-  const rules = { ...ZNLL_ROTATION };
+  // Chiar și cu opțiunea generală „zile consecutive” activă.
+  const rules = { ...ZNLL_ROTATION, allowConsecutiveDays: true };
   const dec = generateSchedule(2026, 11, {}, staff, {}, rules);
   const m = staff[0];
   const zi = [...Array(31).keys()].find((i) => dec[shiftKey(m.id, i)] === "Z" && i < 30)!;
   dec[shiftKey(m.id, zi + 1)] = "Z";
   const val = validateSchedule(2026, 11, dec, staff, {}, rules);
   assert.ok((val.cellWarnings[shiftKey(m.id, zi + 1)] ?? []).length > 0 || (val.cellWarnings[shiftKey(m.id, zi)] ?? []).length > 0);
+});
+
+test("BO and CFP absences reduce the norm like leave and stay pinned on regeneration", () => {
+  const staff = Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, name: `D${i + 1}`, categoryId: "c" }));
+  const rules = { ...RULES_12H_FULL, weekdayDayMin: 2, weekdayDayMax: 3, weekendDayMin: 2, weekendDayMax: 3, nightMin: 1, nightMax: 2 };
+  const category = { id: "c", name: "A", rules } as unknown as StaffCategory;
+  const pinned: Schedule = {};
+  for (let d = 0; d < 31; d++) {
+    pinned[`d0:${d}`] = "BO"; // concediu medical toată luna
+    pinned[`d1:${d}`] = "CFP"; // fără plată toată luna
+  }
+  pinned["d2:5"] = "BO"; // marți, zi lucrătoare
+  const next = generateForCategories(2026, 9, pinned, [category], staff, {});
+  const v = validateSchedule(2026, 9, next, staff, {}, rules);
+  assert.equal(next["d0:5"], "BO");
+  assert.equal(next["d1:5"], "CFP");
+  assert.equal(next["d2:5"], "BO");
+  assert.equal(v.stats.d0.targetHours, 0);
+  assert.equal(v.stats.d0.diff, 0);
+  assert.equal(v.stats.d0.bo, 31);
+  assert.equal(v.stats.d1.cfp, 31);
+  assert.ok(v.stats.d2.workingLeaveDays >= 1, "o zi BO într-o zi lucrătoare scade norma");
+  assert.ok(!v.warnings.some((w) => /^D[12]:/.test(w)), "persoanele în concediu toată luna nu au avertismente");
+  // se păstrează la salvare/import
+  const storage = new MemoryStorage();
+  storage.setItem("shift-manager-2026-9", JSON.stringify({ "d0:0": "BO", "d1:0": "CFP" }));
+  const loaded = loadMonthData(storage, 2026, 9, staff).schedule;
+  assert.equal(loaded["d0:0"], "BO");
+  assert.equal(loaded["d1:0"], "CFP");
 });

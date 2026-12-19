@@ -1,5 +1,5 @@
 import { supportsStrictRotation, weeklyRotationKinds } from "./rotation.ts";
-export type Shift = "Z" | "N" | "T1" | "T2" | "T3" | "C" | "L" | "R";
+export type Shift = "Z" | "N" | "T1" | "T2" | "T3" | "C" | "BO" | "CFP" | "L" | "R";
 
 export type CategoryColor = "blue" | "green" | "lightblue" | "violet" | "amber" | "rose";
 
@@ -109,6 +109,10 @@ export interface StaffStats {
   n: number;
   t3: number;
   c: number;
+  /** Zile de concediu medical (BO). */
+  bo: number;
+  /** Zile de concediu fără plată (CFP). */
+  cfp: number;
   l: number;
   /** Zile de liber compensator (R). */
   r: number;

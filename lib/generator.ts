@@ -868,7 +868,7 @@ export function generateForCategories(
     const groupIds = new Set(group.staff.map((m) => m.id));
     const groupPinned: Schedule = {};
     for (const [k, v] of Object.entries(currentSchedule)) {
-      if (v !== "C" && v !== "L" && v !== "R") continue;
+      if (v !== "C" && v !== "BO" && v !== "CFP" && v !== "L" && v !== "R") continue;
       const sep = k.lastIndexOf(":");
       if (sep > 0 && groupIds.has(k.slice(0, sep))) {
         groupPinned[k] = v;

@@ -101,14 +101,22 @@ export function buildShiftIcs(options: IcsOptions): { text: string; eventCount: 
     // UID păstrat din versiunile anterioare: reimportarea actualizează evenimentele existente.
     const uid = `shiftmanager-${staffId}-${year}-${pad(month + 1)}-${pad(i + 1)}@shiftmanager`;
 
-    if (shift === "C" || shift === "R") {
+    if (shift === "C" || shift === "BO" || shift === "CFP" || shift === "R") {
       lines.push(
         "BEGIN:VEVENT",
         `UID:${uid}`,
         `DTSTAMP:${stamp}`,
         `DTSTART;VALUE=DATE:${dateStamp(day)}`,
         `DTEND;VALUE=DATE:${dateStamp(next)}`,
-        `SUMMARY:${escapeText(shift === "R" ? "Liber compensator" : "Concediu")}`,
+        `SUMMARY:${escapeText(
+          shift === "R"
+            ? "Liber compensator"
+            : shift === "BO"
+              ? "Concediu medical"
+              : shift === "CFP"
+                ? "Concediu fără plată"
+                : "Concediu",
+        )}`,
         "TRANSP:TRANSPARENT",
         "END:VEVENT",
       );
