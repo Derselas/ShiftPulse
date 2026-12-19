@@ -6,8 +6,12 @@ import type { PreferredShift, Rules } from "./types.ts";
  *   (dacă există), în grupe decalate; la „doar T1” toți fac T1 luni–vineri. Weekendurile și
  *   sărbătorile se acoperă cu Z (12h) suplimentar.
  * - "twoOnTwoOff": format 12h fără nopți („Doar Z”): Z, Z, liber, liber, în ciclu continuu.
+ * - "zNLL": format 12h cu noapte: Zi, Noapte, liber, liber, în ciclu continuu.
  */
-export type RotationMode = "weekly" | "twoOnTwoOff";
+export type RotationMode = "weekly" | "twoOnTwoOff" | "zNLL";
+
+/** Toleranță la normă (ore) pentru ciclul Z N L L: o tură de 12h în plus sau în minus nu e avertisment. */
+export const ZNLL_NORM_TOLERANCE_HOURS = 12;
 export type RotationShift = "T1" | "T2" | "T3";
 
 export function hasAfternoonShift(rules: Rules): boolean {
@@ -27,6 +31,7 @@ export function supportsStrictRotation(rules: Rules): RotationMode | null {
   // 8h: și „doar T1” (o singură tură): T1 luni–vineri, weekend și sărbători doar Z suplimentar.
   if (rules.shiftHours === 8) return "weekly";
   if (rules.shiftHours === 12 && !rules.hasNights) return "twoOnTwoOff";
+  if (rules.shiftHours === 12 && rules.hasNights) return "zNLL";
   return null;
 }
 
@@ -47,11 +52,13 @@ export function rotationMode(rules: Rules): RotationMode | null {
 /**
  * Modelul de lucru al unei persoane (aceleași reguli ca la categorii):
  * - "twoOnTwoOff": Z, Z, liber, liber (12h, fără nopți);
+ * - "zNLL": Z, N, liber, liber (12h, cu noapte);
  * - "weekly": blocuri săptămânale luni–vineri, alternând turele din `kinds`
  *   (o singură tură = fixă; T1+T2 sau T1+T2+T3 = rotație).
  */
 export type PersonPattern =
   | { type: "twoOnTwoOff" }
+  | { type: "zNLL" }
   | { type: "weekly"; kinds: RotationShift[] };
 
 /**
@@ -73,6 +80,7 @@ export function personPattern(rules: Rules, preferred: PreferredShift): PersonPa
     default: {
       const mode = rotationMode(rules);
       if (mode === "twoOnTwoOff") return { type: "twoOnTwoOff" };
+      if (mode === "zNLL") return { type: "zNLL" };
       if (mode === "weekly") return { type: "weekly", kinds: weeklyRotationKinds(rules) };
       return null;
     }

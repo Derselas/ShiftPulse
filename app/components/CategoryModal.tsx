@@ -44,10 +44,12 @@ export function CategoryModal({
   const supportsShortRest = preset === "12h-full";
   const supports8hHoliday = preset === "8h-three" || preset === "8h-two" || preset === "8h-day";
   const supportsRotation =
-    preset === "8h-three" || preset === "8h-two" || preset === "12h-day";
-  const [strictRot, setStrictRot] = useState<boolean>(
-    initial ? Boolean(initial.rules.strictRotation) : true,
+    preset === "8h-three" || preset === "8h-two" || preset === "12h-day" || preset === "12h-full";
+  // Z N liber liber (12h cu noapte) pornește dezactivat; celelalte rotații pornesc activate.
+  const [strictRotChoice, setStrictRot] = useState<boolean | null>(
+    initial ? Boolean(initial.rules.strictRotation) : null,
   );
+  const strictRot = strictRotChoice ?? preset !== "12h-full";
   const [allowShortDay, setAllowShortDay] = useState<boolean>(
     Boolean(initial?.rules.allowShortDayRest),
   );
@@ -332,7 +334,9 @@ export function CategoryModal({
                   <div>
                     <div className="text-xs font-bold text-slate-900">Rotație strictă</div>
                     <div className="text-[11px] text-slate-500">
-                      {preset === "12h-day"
+                      {preset === "12h-full"
+                        ? "Zi, Noapte, liber, liber, în ciclu continuu (și între luni), persoanele decalate între ele. Norma poate ieși ±12h (o tură) fără avertisment; abaterile izolate le faci manual în celule."
+                        : preset === "12h-day"
                         ? "Z, Z, liber, liber, în ciclu continuu (și între luni), persoanele decalate între ele."
                         : preset === "8h-two"
                           ? "O săptămână dimineață (T1), o săptămână după-masă (T2), în grupe decalate. Weekendurile și sărbătorile se acoperă cu Z (12h) suplimentar, recuperat cu R."

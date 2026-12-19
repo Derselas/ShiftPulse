@@ -941,6 +941,60 @@ test("fillNorm closes 12h gaps by re-planning a person's row (7 staff, October)"
   assert.ok(!after.warnings.some((w) => w.includes("după noapte") || w.includes("repaus sub 24h")));
 });
 
+const ZNLL_ROTATION = { ...RULES_12H_FULL, strictRotation: true };
+
+test("rotație Z N liber liber: 4 persoane, ciclu continuu, 1 Z + 1 N pe zi, fără avertismente de acoperire", () => {
+  const staff = DEFAULT_STAFF.slice(0, 4);
+  const rules = { ...ZNLL_ROTATION, weekdayDayMin: 1, weekdayDayMax: 1, weekendDayMin: 1, weekendDayMax: 1, nightMin: 1, nightMax: 1 };
+  assert.equal(rotationMode(rules), "zNLL");
+  const nov = generateSchedule(2026, 10, {}, staff, {}, rules);
+  const dec = generateSchedule(2026, 11, {}, staff, {}, rules, nov);
+  const dates = monthDays(2026, 11);
+
+  for (const m of staff) {
+    // ordinea e mereu Z, N, liber, liber (cu luna anterioară ca punct de plecare)
+    const seq = [...Array.from({ length: 4 }, (_, k) => nov[shiftKey(m.id, 26 + k)]), ...dates.map((_, i) => dec[shiftKey(m.id, i)])].map((s) => s ?? "-");
+    for (let i = 1; i < seq.length; i++) {
+      if (seq[i] === "N") assert.equal(seq[i - 1], "Z", `N vine după Z (${m.name}, poziția ${i})`);
+      if (seq[i] === "Z") assert.notEqual(seq[i - 1], "Z", `fără Z Z (${m.name})`);
+    }
+  }
+  dates.forEach((_, i) => {
+    assert.equal(staff.filter((m) => dec[shiftKey(m.id, i)] === "Z").length, 1, `o Z în ziua ${i + 1}`);
+    assert.equal(staff.filter((m) => dec[shiftKey(m.id, i)] === "N").length, 1, `o N în ziua ${i + 1}`);
+  });
+  const val = validateSchedule(2026, 11, dec, staff, {}, rules, nov);
+  assert.deepEqual(
+    val.warnings.filter((w) => !w.includes("față de normă")),
+    [],
+    "fără avertismente de repaus sau acoperire",
+  );
+});
+
+test("Z N liber liber: diferența de până la 12h față de normă nu dă avertisment, peste 12h da", () => {
+  const staff = DEFAULT_STAFF.slice(0, 4);
+  const rules = { ...ZNLL_ROTATION, weekdayDayMin: 1, weekdayDayMax: 1, weekendDayMin: 1, weekendDayMax: 1, nightMin: 1, nightMax: 1 };
+  const dec = generateSchedule(2026, 11, {}, staff, {}, rules);
+  const val = validateSchedule(2026, 11, dec, staff, {}, rules);
+  for (const m of staff) {
+    const diff = val.stats[m.id].diff;
+    const warned = val.warnings.some((w) => w.includes(m.name) && w.includes("față de normă"));
+    assert.equal(warned, Math.abs(diff) > 12, `${m.name}: diff ${diff}h`);
+  }
+});
+
+test("Z N liber liber: Z Z consecutiv rămâne avertisment", () => {
+  const staff = DEFAULT_STAFF.slice(0, 4);
+  // Chiar și cu opțiunea generală „zile consecutive” activă.
+  const rules = { ...ZNLL_ROTATION, allowConsecutiveDays: true };
+  const dec = generateSchedule(2026, 11, {}, staff, {}, rules);
+  const m = staff[0];
+  const zi = [...Array(31).keys()].find((i) => dec[shiftKey(m.id, i)] === "Z" && i < 30)!;
+  dec[shiftKey(m.id, zi + 1)] = "Z";
+  const val = validateSchedule(2026, 11, dec, staff, {}, rules);
+  assert.ok((val.cellWarnings[shiftKey(m.id, zi + 1)] ?? []).length > 0 || (val.cellWarnings[shiftKey(m.id, zi)] ?? []).length > 0);
+});
+
 test("BO and CFP absences reduce the norm like leave and stay pinned on regeneration", () => {
   const staff = Array.from({ length: 8 }, (_, i) => ({ id: `d${i}`, name: `D${i + 1}`, categoryId: "c" }));
   const rules = { ...RULES_12H_FULL, weekdayDayMin: 2, weekdayDayMax: 3, weekendDayMin: 2, weekendDayMax: 3, nightMin: 1, nightMax: 2 };
