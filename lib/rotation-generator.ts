@@ -201,7 +201,10 @@ function fillZnllGaps(ctx: PatternPlacement): void {
       const workday = isWorkday(date, holidays);
       const needed =
         shift === "N" ? rules.nightMin : workday ? rules.weekdayDayMin : rules.weekendDayMin;
-      let have = staff.filter((m) => out[shiftKey(m.id, di)] === shift).length;
+      // Aceleași ture ca la validator: noaptea = N sau T3 (persoane fixe pe 8h), ziua = Z sau T1.
+      const counts = (code: string | undefined) =>
+        shift === "N" ? code === "N" || code === "T3" : code === "Z" || code === "T1";
+      let have = staff.filter((m) => counts(out[shiftKey(m.id, di)])).length;
       while (have < needed) {
         const candidates = eligible
           .filter(

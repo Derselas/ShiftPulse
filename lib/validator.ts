@@ -351,7 +351,8 @@ export function validateSchedule(
     const normHours = workdayCount * 8;
     const people = staff.filter((m) => {
       const ps = prefs[m.id]?.preferredShift ?? "any";
-      return ps === "any";
+      // „8h” (T1+T2+T3) acoperă și nopți (T3).
+      return ps === "any" || ps === "8h";
     }).length;
     // Ciclul Z N liber liber: 4 persoane decalate acoperă 1 Z + 1 N pe zi (ore ~6h/zi, peste normă).
     const required =
