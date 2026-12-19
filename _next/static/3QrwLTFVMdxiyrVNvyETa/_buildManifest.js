@@ -3,8 +3,8 @@ self.__BUILD_MANIFEST = {
     "afterFiles": [],
     "beforeFiles": [
       {
-        "source": "/ShiftManager-Antigravity//_next/:path+",
-        "destination": "/ShiftManager-Antigravity/_next/:path+"
+        "source": "/ShiftPulse//_next/:path+",
+        "destination": "/ShiftPulse/_next/:path+"
       }
     ],
     "fallback": []
