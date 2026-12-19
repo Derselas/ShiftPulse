@@ -11,7 +11,7 @@ import {
 } from "./holidays.ts";
 import { computePersonNorm, countMonthWorkingDays, withNightCapacity } from "./norm.ts";
 import { monthOvertime } from "./overtime.ts";
-import { personPattern, rotationMode } from "./rotation.ts";
+import { personPattern, rotationMode, ZNLL_NORM_TOLERANCE_HOURS } from "./rotation.ts";
 import {
   isWorkShift,
   restConflicts,
@@ -57,7 +57,8 @@ export function validateSchedule(
   const weeklyRotation = rotation === "weekly";
   const restOpts = {
     shiftHours: rules.shiftHours,
-    allowConsecutiveDays: rules.allowConsecutiveDays || Boolean(rotationMode(rules)),
+    allowConsecutiveDays:
+      rules.allowConsecutiveDays || (Boolean(rotation) && rotation !== "zNLL"),
     allowShortNightRest: Boolean(rules.allowShortNightRest) && rules.hasNights,
     allowShortDayRest:
       Boolean(rules.allowShortDayRest) &&
@@ -110,7 +111,7 @@ export function validateSchedule(
     const memberRestOpts = pattern
       ? {
           ...restOpts,
-          allowConsecutiveDays: true,
+          allowConsecutiveDays: pattern.type !== "zNLL",
           allowConsecutiveNights: pattern.type === "weekly" && pattern.kinds.includes("T3"),
         }
       : restOpts;
@@ -255,7 +256,10 @@ export function validateSchedule(
       }
     }
 
-    if (diff !== 0 && pattern?.type !== "twoOnTwoOff") {
+    // Z N liber liber: ciclul dă ~6h/zi, deci o tură (12h) în plus sau în minus față de normă e normală.
+    const withinCycleTolerance =
+      pattern?.type === "zNLL" && Math.abs(diff) <= ZNLL_NORM_TOLERANCE_HOURS;
+    if (diff !== 0 && pattern?.type !== "twoOnTwoOff" && !withinCycleTolerance) {
       warnings.push(
         `${prefix}${member.name}: ${diff > 0 ? "depășire" : "lipsă"} de ${Math.abs(diff)}h față de normă`,
       );

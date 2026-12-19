@@ -1441,7 +1441,9 @@ export function ShiftManagerClient() {
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs">
                   <span className="font-semibold text-slate-700">
                     {rulesTarget.rules.shiftHours === 12
-                      ? "Rotație strictă: Z, Z, liber, liber"
+                      ? rulesTarget.rules.hasNights
+                        ? "Rotație strictă: Zi, Noapte, liber, liber"
+                        : "Rotație strictă: Z, Z, liber, liber"
                       : "Rotație strictă: săptămâni alternate T1 / T2 / T3, weekend pe Z suplimentar"}
                   </span>
                   <input

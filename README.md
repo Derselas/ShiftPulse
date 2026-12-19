@@ -31,7 +31,7 @@ Aplicație web pentru planificarea turelor medicale (Next.js App Router + Tailwi
 - **Categorii de personal** (asistenți, infirmieri, brancardieri, îngrijitoare etc.), fiecare cu formatul și regulile ei: ture de 12h (Z/N), 8h (T1/T2/T3), T1 + T2 etc.
 - **Puncte de lucru** (Punct A, Punct B) în aceeași categorie, cu acoperire proprie; persoana e fixă într-un punct pe luna respectivă.
 - **Formate individuale** per persoană (tabul „Personal”), cu aceleași reguli ca la categorii.
-- **Rotații stricte**: T1/T2/T3 pe săptămână, sau Z Z liber liber.
+- **Rotații stricte**: T1/T2/T3 pe săptămână, Z Z liber liber, sau Zi Noapte liber liber.
 - **Ore suplimentare** pentru Z lucrat în weekend/sărbători de persoanele pe T1, cu zile libere compensatorii (R).
 - **Norma lunară** ajustată automat la concedii (`C`) și compensatorii (`R`).
 - **Calcul exact pe minute** al orelor de weekend și sărbători legale din România (inclusiv noaptea 31 decembrie → 1 ianuarie și trecerea între luni), cu echilibrare între persoane pe două luni.
@@ -122,6 +122,7 @@ Tabul **Reguli** permite modificarea acoperirii și opțiunilor pentru categorie
 |---|---|
 | **12h cu noapte (Z + N)** | Z și N după acoperire, norma în ore, nopți ținta lunii și limita pe săptămână |
 | **Doar Z (fără noapte)** | Rotație **Z Z liber liber**, în ciclu continuu (continuă și între luni) |
+| **12h cu noapte, „Rotație strictă”** | Ciclu **Zi → Noapte → liber → liber**, în ciclu continuu, persoanele decalate (4 persoane acoperă exact 1 Z + 1 N pe zi). Ciclul dă ~6h/zi, deci norma poate ieși cu până la **±12h** (o tură) fără avertisment; peste 12h apare avertisment. Abaterile izolate (o tură în plus sau un liber în plus) se fac manual în celulă, cu repausul verificat în continuare (Z Z rămâne interzis). Pornește dezactivat; se bifează la categorie sau în tabul Reguli. |
 | **8h T1 + T2** | O săptămână dimineață (T1), o săptămână după-masă (T2), pe grupe decalate |
 | **8h T1 + T2 + T3** | Rotație săptămânală T1 → T2 → T3, pe grupe decalate |
 | **Doar T1** | T1 luni–vineri; weekend și sărbători doar Z suplimentar (regulă permanentă) |
