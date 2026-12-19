@@ -110,7 +110,7 @@ export function ShiftManagerClient() {
   });
 
   const [panel, setPanel] = useState<"staff" | "rules" | "stats" | null>(null);
-  const [paintShift, setPaintShift] = useState<"cycle" | "Z" | "N" | "T1" | "T2" | "T3" | "C" | "L" | "R" | "clear">("cycle");
+  const [paintShift, setPaintShift] = useState<"cycle" | "Z" | "N" | "T1" | "T2" | "T3" | "C" | "BO" | "CFP" | "L" | "R" | "clear">("cycle");
   const [newName, setNewName] = useState("");
   const [newMemberCatId, setNewMemberCatId] = useState<string>(DEFAULT_CATEGORIES[0].id);
   const [dragKey, setDragKey] = useState<string | null>(null);
@@ -460,13 +460,15 @@ export function ShiftManagerClient() {
       return;
     }
 
-    const sequence: ("Z" | "N" | "T1" | "T2" | "T3" | "C" | "L" | "R")[] = [
+    const sequence: ("Z" | "N" | "T1" | "T2" | "T3" | "C" | "BO" | "CFP" | "L" | "R")[] = [
       "Z",
       "N",
       "T1",
       "T2",
       "T3",
       "C",
+      "BO",
+      "CFP",
       "L",
       "R",
     ];
@@ -745,7 +747,9 @@ export function ShiftManagerClient() {
         "Ore totale",
         "Normă",
         "Nopți",
-        "Concedii",
+        "Concedii (CO)",
+        "Boală (BO)",
+        "Fără plată (CFP)",
         "Ore sărbătoare",
         "Ore suplimentare",
       ],
@@ -763,6 +767,8 @@ export function ShiftManagerClient() {
               String(s?.targetHours ?? 0),
               String(s?.n ?? 0),
               String(s?.c ?? 0),
+              String(s?.bo ?? 0),
+              String(s?.cfp ?? 0),
               String(s?.premium ?? 0),
               String(s?.overtime ?? 0),
             ];
@@ -1607,7 +1613,7 @@ export function ShiftManagerClient() {
                           }`
                         : `${s.z} zile (12h)`}{" "}
                       · {s.targetNights > 0 || s.n > 0 ? `${s.n}/${s.targetNights} nopți · ` : ""}
-                      {s.c} concedii{s.l > 0 ? ` · ${s.l} libere` : ""} · ★ {s.premium}h
+                      {s.c} concedii{s.bo > 0 ? ` · ${s.bo} BO` : ""}{s.cfp > 0 ? ` · ${s.cfp} CFP` : ""}{s.l > 0 ? ` · ${s.l} libere` : ""} · ★ {s.premium}h
                     </div>
                     {mHours === 8 &&
                       (s.overtime > 0 || s.recovered > 0 || mRules?.holidayZOvertime) && (
@@ -1741,13 +1747,15 @@ export function ShiftManagerClient() {
             <span className="mr-1 font-bold text-slate-500">Selectare rapidă:</span>
             {(
               [
-                ["cycle", "Ciclic", "Click ciclează Z → N → T1 → T2 → T3 → C → L → R"],
+                ["cycle", "Ciclic", "Click ciclează Z → N → T1 → T2 → T3 → C → BO → CFP → L → R"],
                 ["Z", "Z (12h 07–19)", "Tură Zi 12 ore (07:00–19:00)"],
                 ["N", "N (12h 19–07)", "Tură Noapte 12 ore (19:00–07:00)"],
                 ["T1", "T1 (8h 07–15)", "Tură 8 ore Dimineață (07:00–15:00)"],
                 ["T2", "T2 (8h 14–22)", "Tură 8 ore După-masă (14:00–22:00)"],
                 ["T3", "T3 (8h 22–07)", "Tură 8 ore Noapte (22:00–07:00)"],
-                ["C", "C (Concediu)", "Concediu (scade norma)"],
+                ["C", "C (Concediu)", "Concediu de odihnă (scade norma)"],
+                ["BO", "BO (Boală)", "Concediu medical (scade norma, nu intră în acoperire)"],
+                ["CFP", "CFP (Fără plată)", "Concediu fără plată (scade norma, nu intră în acoperire)"],
                 ["L", "L (Liber)", "Liber (ocolit la generare)"],
                 ["R", "R (Liber compensator)", "Liber compensator: recuperează ore suplimentare (scade norma cu 8h)"],
                 ["clear", "✕ Șterge", "Șterge tura din celulă"],
@@ -2019,6 +2027,8 @@ export function ShiftManagerClient() {
                                 shift === "T1" ? "Dimineață 07:00–15:00 (8h)" : "",
                                 shift === "T2" ? "După-masă 14:00–22:00 (8h)" : "",
                                 shift === "T3" ? "T3 noapte 22:00–07:00 (8h)" : "",
+                                shift === "BO" ? "Concediu medical (scade norma)" : "",
+                                shift === "CFP" ? "Concediu fără plată (scade norma)" : "",
                                 shift === "L" ? "Liber (zi ocolită la generare)" : "",
                                 shift === "R" ? "Liber compensator (recuperează 8h suplimentare)" : "",
                                 isUnavail ? "Zi indisponibilă" : "",
@@ -2037,6 +2047,10 @@ export function ShiftManagerClient() {
                                         ? "border border-indigo-300 bg-indigo-100 text-indigo-800"
                                         : shift === "C"
                                           ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                                          : shift === "BO"
+                                          ? "border border-yellow-300 bg-yellow-100 text-yellow-800"
+                                          : shift === "CFP"
+                                          ? "border border-sky-300 bg-sky-100 text-sky-800"
                                           : shift === "R"
                                             ? "border border-teal-300 bg-teal-50 text-teal-700"
                                             : shift === "L"

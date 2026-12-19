@@ -42,7 +42,19 @@ const ABSENTE: ChipSpec[] = [
   {
     code: "C",
     className: "border border-emerald-200 bg-emerald-50 text-emerald-700",
-    title: "Concediu",
+    title: "Concediu (CO)",
+    detail: "scade norma",
+  },
+  {
+    code: "BO",
+    className: "border border-yellow-300 bg-yellow-100 text-yellow-800",
+    title: "Boală",
+    detail: "concediu medical, scade norma",
+  },
+  {
+    code: "CFP",
+    className: "border border-sky-300 bg-sky-100 text-sky-800",
+    title: "Fără plată",
     detail: "scade norma",
   },
   {
@@ -126,6 +138,18 @@ const COMPACT: { code: string; className: string; text: string; title: string }[
     className: "border border-emerald-200 bg-emerald-50 text-emerald-700",
     text: "concediu",
     title: "C: concediu (scade norma)",
+  },
+  {
+    code: "BO",
+    className: "border border-yellow-300 bg-yellow-100 text-yellow-800",
+    text: "boală",
+    title: "BO: concediu medical (scade norma)",
+  },
+  {
+    code: "CFP",
+    className: "border border-sky-300 bg-sky-100 text-sky-800",
+    text: "fără plată",
+    title: "CFP: concediu fără plată (scade norma)",
   },
   {
     code: "L",
