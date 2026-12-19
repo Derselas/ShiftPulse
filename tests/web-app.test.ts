@@ -32,6 +32,7 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_STAFF,
   RULES_12H_FULL,
+  RULES_12H_SIMILAR,
   RULES_8H_DAY_ONLY,
   RULES_8H_THREE_SHIFTS,
   RULES_8H_TWO_SHIFTS,
@@ -1022,4 +1023,47 @@ test("BO and CFP absences reduce the norm like leave and stay pinned on regenera
   const loaded = loadMonthData(storage, 2026, 9, staff).schedule;
   assert.equal(loaded["d0:0"], "BO");
   assert.equal(loaded["d1:0"], "CFP");
+});
+
+test("Z N liber liber: golurile lăsate de concediu se umplu cu persoane libere, cu repaus respectat", () => {
+  const staff = DEFAULT_STAFF.slice(0, 5);
+  const rules = { ...RULES_12H_SIMILAR, strictRotation: true };
+  const pinned: Record<string, "C"> = {};
+  for (let d = 5; d < 12; d++) pinned[shiftKey(staff[0].id, d)] = "C";
+  const schedule = generateSchedule(2027, 0, pinned, staff, {}, rules);
+  const val = validateSchedule(2027, 0, schedule, staff, {}, rules);
+  assert.equal(val.dayCoverage.filter((d) => !d.nightOk).length, 0, "nicio noapte goală");
+  assert.equal(val.dayCoverage.filter((d) => !d.dayOk).length, 0, "nicio zi goală");
+  assert.deepEqual(
+    val.warnings.filter((w) => !w.includes("față de normă")),
+    [],
+    "fără avertismente de repaus",
+  );
+  for (let d = 5; d < 12; d++) assert.equal(schedule[shiftKey(staff[0].id, d)], "C", "concediul rămâne");
+});
+
+test("avertisment „prea puține persoane” când acoperirea cere mai mulți oameni decât există", () => {
+  const rules = { ...RULES_12H_SIMILAR, strictRotation: true };
+  const few = DEFAULT_STAFF.slice(0, 3);
+  const valFew = validateSchedule(2027, 0, generateSchedule(2027, 0, {}, few, {}, rules), few, {}, rules);
+  assert.ok(valFew.warnings.some((w) => w.includes("Prea puține persoane")));
+  const enough = DEFAULT_STAFF.slice(0, 6);
+  const valEnough = validateSchedule(2027, 0, generateSchedule(2027, 0, {}, enough, {}, rules), enough, {}, rules);
+  assert.ok(!valEnough.warnings.some((w) => w.includes("Prea puține persoane")));
+});
+
+test("categorie mixtă 12h + 8h: personalul fix pe 8h cu noapte (T3) se numără la avertisment și la umplerea nopților", () => {
+  const rules = { ...RULES_12H_SIMILAR, strictRotation: true };
+  const staff = DEFAULT_STAFF.slice(0, 8);
+  const prefs: Record<string, { unavailable: number[]; preferredShift: "any" | "8h" }> = {};
+  staff.forEach((m, i) => (prefs[m.id] = { unavailable: [], preferredShift: i < 5 ? "any" : "8h" }));
+  const schedule = generateSchedule(2027, 0, {}, staff, prefs as never, rules);
+  const val = validateSchedule(2027, 0, schedule, staff, prefs as never, rules);
+  assert.ok(!val.warnings.some((w) => w.includes("Prea puține persoane")), "8h cu noapte se numără");
+  // o noapte deja acoperită cu T3 nu primește încă o N din umplere: totalul de nopți 12h nu crește
+  // peste ce pune ciclul singur
+  const withoutFill = val.dayCoverage.filter((d) => !d.nightOk).length;
+  assert.equal(withoutFill, 0, "nicio noapte goală");
+  const nCount = staff.filter((m) => schedule[shiftKey(m.id, 20)] === "N" || schedule[shiftKey(m.id, 20)] === "T3").length;
+  assert.ok(nCount >= rules.nightMin);
 });

@@ -124,12 +124,14 @@ Tabul **Reguli** permite modificarea acoperirii și opțiunilor pentru categorie
 |---|---|
 | **12h cu noapte (Z + N)** | Z și N după acoperire, norma în ore, nopți ținta lunii și limita pe săptămână |
 | **Doar Z (fără noapte)** | Rotație **Z Z liber liber**, în ciclu continuu (continuă și între luni) |
-| **12h cu noapte, „Rotație strictă”** | Ciclu **Zi → Noapte → liber → liber**, în ciclu continuu, persoanele decalate (4 persoane acoperă exact 1 Z + 1 N pe zi). Ciclul dă ~6h/zi, deci norma poate ieși cu până la **±12h** (o tură) fără avertisment; peste 12h apare avertisment. Abaterile izolate (o tură în plus sau un liber în plus) se fac manual în celulă, cu repausul verificat în continuare (Z Z rămâne interzis). Pornește dezactivat; se bifează la categorie sau în tabul Reguli. |
+| **12h cu noapte, „Rotație strictă”** | Ciclu **Zi → Noapte → liber → liber**, în ciclu continuu, persoanele decalate (4 persoane acoperă exact 1 Z + 1 N pe zi). Ciclul dă ~6h/zi, deci norma poate ieși cu până la **±12h** (o tură) fără avertisment; peste 12h apare avertisment. Abaterile izolate (o tură în plus sau un liber în plus) se fac manual în celulă, cu repausul verificat în continuare (Z Z rămâne interzis). Pornește dezactivat; se bifează la categorie sau în tabul Reguli. Golurile lăsate de concedii, libere fixate sau zile indisponibile se umplu automat (întâi nopțile) cu persoane libere, doar dacă repausul permite. |
 | **8h T1 + T2** | O săptămână dimineață (T1), o săptămână după-masă (T2), pe grupe decalate |
 | **8h T1 + T2 + T3** | Rotație săptămânală T1 → T2 → T3, pe grupe decalate |
 | **Doar T1** | T1 luni–vineri; weekend și sărbători doar Z suplimentar (regulă permanentă) |
 
 La formatele 8h, weekendurile și sărbătorile se acoperă cu **Z (12h)** prin rotație între persoane, echitabil în funcție de istoricul lunilor anterioare. La persoanele cu model fix, norma nu mai e țintă rigidă (programul e dictat de rotație).
+
+La 12h cu noapte, dacă acoperirea cerută (ex. 1 zi + 1 noapte pe zi) are nevoie de mai multe persoane decât ai, apare avertismentul „Prea puține persoane”, cu numărul minim necesar (4 la ciclul Z N liber liber, 5 fără rotație).
 
 ---
 
