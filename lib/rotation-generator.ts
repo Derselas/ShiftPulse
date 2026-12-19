@@ -49,7 +49,12 @@ export function placePatterns(ctx: PatternPlacement, people: number[]): void {
   const holidays = holidayMapWithNextYear(year);
   const workdays = dates.map((d) => isWorkday(d, holidays));
   const patterns = personPatterns(staff, prefs, rules);
-  const restOpts = { shiftHours: rules.shiftHours, ...PATTERN_REST_OPTIONS };
+  const restOptsFor = (pattern: PersonPattern) => ({
+    shiftHours: rules.shiftHours,
+    ...PATTERN_REST_OPTIONS,
+    // Z N liber liber nu permite Z Z consecutiv.
+    ...(pattern.type === "zNLL" ? { allowConsecutiveDays: false } : {}),
+  });
   const read = (p: number) =>
     staffShiftReader(out, previous, following, staff[p].id, dates.length, previousDays);
   const free = (p: number, di: number) =>
@@ -61,20 +66,31 @@ export function placePatterns(ctx: PatternPlacement, people: number[]): void {
   for (const p of people) {
     const pattern = patterns[p];
     if (!pattern) continue;
-    const key = pattern.type === "weekly" ? `w:${pattern.kinds.join(",")}` : "zz";
+    const key =
+      pattern.type === "weekly" ? `w:${pattern.kinds.join(",")}` : pattern.type === "zNLL" ? "znll" : "zz";
     const seen = counters.get(key) ?? 0;
     counters.set(key, seen + 1);
     // Z Z liber liber: persoanele se decalează cu 2 zile (faze 0, 2, 1, 3), astfel încât două
     // persoane acoperă exact fiecare zi, iar patru persoane acoperă câte două pe zi.
-    phase.set(p, key === "zz" ? [0, 2, 1, 3][seen % 4] : seen);
+    // Z N liber liber: faze 0, 1, 2, 3 — patru persoane acoperă exact o Z și o N în fiecare zi.
+    phase.set(p, key === "zz" ? [0, 2, 1, 3][seen % 4] : key === "znll" ? seen % 4 : seen);
   }
 
   for (const p of people) {
     const pattern = patterns[p];
     if (!pattern) continue;
     const offset = phase.get(p) ?? 0;
+    const restOpts = restOptsFor(pattern);
     dates.forEach((date, di) => {
       if (!free(p, di)) return;
+      if (pattern.type === "zNLL") {
+        const step = positiveMod(absoluteDay(date) + offset, 4);
+        if (step > 1) return;
+        const shift = step === 0 ? "Z" : "N";
+        if (restConflicts(read(p), di, shift, restOpts).length > 0) return;
+        out[shiftKey(staff[p].id, di)] = shift;
+        return;
+      }
       if (pattern.type === "twoOnTwoOff") {
         if (positiveMod(absoluteDay(date) + offset, 4) >= 2) return;
         if (restConflicts(read(p), di, "Z", restOpts).length > 0) return;
