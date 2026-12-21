@@ -110,7 +110,7 @@ export function ShiftManagerClient() {
   });
 
   const [panel, setPanel] = useState<"staff" | "rules" | "stats" | null>(null);
-  const [paintShift, setPaintShift] = useState<"cycle" | "Z" | "N" | "T1" | "T2" | "T3" | "C" | "BO" | "CFP" | "L" | "R" | "clear">("cycle");
+  const [paintShift, setPaintShift] = useState<"cycle" | "Z" | "N" | "T1" | "T2" | "T3" | "C" | "BO" | "CFP" | "L" | "R" | "pin" | "clear">("cycle");
   const [newName, setNewName] = useState("");
   const [newMemberCatId, setNewMemberCatId] = useState<string>(DEFAULT_CATEGORIES[0].id);
   const [dragKey, setDragKey] = useState<string | null>(null);
@@ -441,7 +441,76 @@ export function ShiftManagerClient() {
     setMonth(d.getMonth());
   };
 
+  const isPinnedCell = (staffId: string, dayIndex: number): boolean =>
+    Boolean(prefs[staffId]?.pinned?.includes(dayIndex + 1));
+
+  const setPinnedDays = (staffId: string, days: number[]) => {
+    setPrefs((prev) => {
+      const current = prev[staffId] ?? EMPTY_PREFERENCE;
+      const { pinned: _old, ...rest } = current;
+      void _old;
+      const unique = [...new Set(days)].sort((a, b) => a - b);
+      return { ...prev, [staffId]: unique.length > 0 ? { ...rest, pinned: unique } : rest };
+    });
+  };
+
+  const handleTogglePin = (member: StaffMember, dayIndex: number) => {
+    const k = shiftKey(member.id, dayIndex);
+    const day = dayIndex + 1;
+    const pinned = prefs[member.id]?.pinned ?? [];
+    if (pinned.includes(day)) {
+      setPinnedDays(member.id, pinned.filter((d) => d !== day));
+      setStatus("Fixare scoasă");
+      return;
+    }
+    if (!schedule[k] || !["Z", "N", "T1", "T2", "T3"].includes(schedule[k])) {
+      setStatus("Se pot fixa doar turele de lucru (Z, N, T1, T2, T3)");
+      return;
+    }
+    setPinnedDays(member.id, [...pinned, day]);
+    setStatus("Tură fixată 📌: „Generează” și „Completează norma” n-o mai mută");
+  };
+
+  const handlePinAll = () => {
+    let count = 0;
+    for (const g of groups) {
+      for (const m of g.staff) {
+        const days: number[] = [];
+        for (let i = 0; i < dates.length; i++) {
+          if (["Z", "N", "T1", "T2", "T3"].includes(schedule[shiftKey(m.id, i)] ?? "")) days.push(i + 1);
+        }
+        if (days.length > 0) {
+          setPinnedDays(m.id, days);
+          count += days.length;
+        }
+      }
+    }
+    setStatus(count > 0 ? `${count} ture fixate 📌` : "Nu există ture de fixat");
+  };
+
+  const handleClearPins = () => {
+    let any = false;
+    for (const g of groups) {
+      for (const m of g.staff) {
+        if ((prefs[m.id]?.pinned?.length ?? 0) > 0) {
+          setPinnedDays(m.id, []);
+          any = true;
+        }
+      }
+    }
+    setStatus(any ? "Toate fixările au fost scoase" : "Nu există ture fixate");
+  };
+
+  const pinnedCount = groups.reduce(
+    (sum, g) => sum + g.staff.reduce((n, m) => n + (prefs[m.id]?.pinned?.length ?? 0), 0),
+    0,
+  );
+
   const handleCellClick = (member: StaffMember, dayIndex: number) => {
+    if (paintShift === "pin") {
+      handleTogglePin(member, dayIndex);
+      return;
+    }
     const next = { ...schedule };
     const k = shiftKey(member.id, dayIndex);
     const current = next[k];
@@ -482,8 +551,18 @@ export function ShiftManagerClient() {
     commit(next);
   };
 
+  const keyIsPinned = (key: string): boolean => {
+    const sep = key.lastIndexOf(":");
+    return sep > 0 && isPinnedCell(key.slice(0, sep), Number(key.slice(sep + 1)));
+  };
+
   const handleDrop = (targetKey: string) => {
     if (!dragKey || dragKey === targetKey) return;
+    if (keyIsPinned(dragKey) || keyIsPinned(targetKey)) {
+      setStatus("Celulă fixată 📌: scoate întâi fixarea ca s-o muți");
+      setDragKey(null);
+      return;
+    }
     const next = { ...schedule };
     const a = next[dragKey];
     const b = next[targetKey];
@@ -865,6 +944,15 @@ export function ShiftManagerClient() {
       danger: true,
       onConfirm: () => {
         if (!activeCategory) {
+          setPrefs((prev) => {
+            const out: Preferences = {};
+            for (const [id, pref] of Object.entries(prev)) {
+              const { pinned: _p, ...rest } = pref;
+              void _p;
+              out[id] = rest;
+            }
+            return out;
+          });
           commit({}, "Turele lunii au fost șterse");
           return;
         }
@@ -876,6 +964,16 @@ export function ShiftManagerClient() {
           const sep = k.lastIndexOf(":");
           if (sep > 0 && !catIds.has(k.slice(0, sep))) next[k] = v;
         }
+        setPrefs((prev) => {
+          const out: Preferences = { ...prev };
+          for (const id of catIds) {
+            if (!out[id]) continue;
+            const { pinned: _p, ...rest } = out[id];
+            void _p;
+            out[id] = rest;
+          }
+          return out;
+        });
         commit(next, `Turele pentru ${activeCategory.name} au fost șterse`);
       },
     });
@@ -1760,6 +1858,7 @@ export function ShiftManagerClient() {
                 ["CFP", "CFP (Fără plată)", "Concediu fără plată (scade norma, nu intră în acoperire)"],
                 ["L", "L (Liber)", "Liber (ocolit la generare)"],
                 ["R", "R (Liber compensator)", "Liber compensator: recuperează ore suplimentare (scade norma cu 8h)"],
+                ["pin", "📌 Fixează", "Click pe o tură o fixează (sau scoate fixarea): „Generează” și „Completează norma” n-o mută și n-o șterg"],
                 ["clear", "✕ Șterge", "Șterge tura din celulă"],
               ] as const
             ).map(([mode, label, title]) => {
@@ -1780,6 +1879,24 @@ export function ShiftManagerClient() {
                 </button>
               );
             })}
+            <span className="mx-1 h-4 w-px bg-slate-300" aria-hidden />
+            <button
+              type="button"
+              onClick={handlePinAll}
+              title="Fixează toate turele de lucru din tabel (ce vezi acum rămâne neschimbat la „Generează”)"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+            >
+              📌 Fixează tot
+            </button>
+            <button
+              type="button"
+              onClick={handleClearPins}
+              disabled={pinnedCount === 0}
+              title="Scoate toate fixările"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            >
+              Scoate fixările{pinnedCount > 0 ? ` (${pinnedCount})` : ""}
+            </button>
           </div>
 
           <ShiftLegend />
@@ -2031,6 +2148,7 @@ export function ShiftManagerClient() {
                                 shift === "T3" ? "T3 noapte 22:00–07:00 (8h)" : "",
                                 shift === "BO" ? "Concediu medical (scade norma)" : "",
                                 shift === "CFP" ? "Concediu fără plată (scade norma)" : "",
+                                shift && isPinnedCell(member.id, i) ? "Tură fixată 📌 (nu e mutată la generare)" : "",
                                 shift === "L" ? "Liber (zi ocolită la generare)" : "",
                                 shift === "R" ? "Liber compensator (recuperează 8h suplimentare)" : "",
                                 isUnavail ? "Zi indisponibilă" : "",
@@ -2086,6 +2204,14 @@ export function ShiftManagerClient() {
                                   >
                                     {shift || ""}
                                   </button>
+                                  {shift && isPinnedCell(member.id, i) && (
+                                    <span
+                                      aria-hidden
+                                      className="pointer-events-none absolute right-0.5 top-0 text-[9px] leading-none"
+                                    >
+                                      📌
+                                    </span>
+                                  )}
                                 </td>
                               );
                             })}

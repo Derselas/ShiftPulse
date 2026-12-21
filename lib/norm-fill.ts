@@ -33,6 +33,8 @@ function replanPerson(
   start: [Slot, Slot], // zilele -2, -1 din luna anterioară
   target: { z: number; n: number },
   weeklyNights: number,
+  /** Ture fixate (📌): ziua rămâne exact cu tura dată. */
+  forced: (Slot | null)[],
 ): Slot[] | null {
   const days = row.length;
   const Zc = target.z + 1;
@@ -63,6 +65,7 @@ function replanPerson(
               if (base <= NEG / 2) continue;
               const wBase = isMonday ? 0 : w;
               for (const slot of [0, 1, 2] as const) {
+                if (forced[day] !== null && slot !== forced[day]) continue;
                 let nz = z;
                 let nn = n;
                 let nw = wBase;
@@ -247,6 +250,8 @@ export function fillNorm(
         const prevDays = new Date(year, month, 0).getDate();
         const startSlot = (back: number): Slot => slotOf(previous[shiftKey(m.id, prevDays - back)]);
         const dayTarget = Math.max(0, stats.targetShifts - stats.targetNights);
+        const pins = new Set(prefs[m.id]?.pinned ?? []);
+        const forced = cur.map((v, d) => (pins.has(d + 1) && v !== 0 ? v : null));
         const plan = replanPerson(
           year,
           month,
@@ -257,6 +262,7 @@ export function fillNorm(
           [startSlot(2), startSlot(1)],
           { z: dayTarget, n: group.rules.hasNights ? stats.targetNights : 0 },
           group.rules.weeklyNights,
+          forced,
         );
         if (!plan) continue;
         const trialSchedule: Schedule = { ...next };

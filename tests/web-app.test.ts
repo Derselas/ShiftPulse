@@ -27,6 +27,7 @@ import {
   loadMonthData,
   normalizeStaffList,
   parseBackupJson,
+  saveMonthData,
 } from "../lib/storage.ts";
 import {
   DEFAULT_CATEGORIES,
@@ -1022,4 +1023,41 @@ test("BO and CFP absences reduce the norm like leave and stay pinned on regenera
   const loaded = loadMonthData(storage, 2026, 9, staff).schedule;
   assert.equal(loaded["d0:0"], "BO");
   assert.equal(loaded["d1:0"], "CFP");
+});
+
+test("pinned shifts survive regeneration, norm completion and storage", () => {
+  const staff = Array.from({ length: 8 }, (_, i) => ({ id: `e${i}`, name: `E${i + 1}`, categoryId: "c" }));
+  const rules = { ...RULES_12H_FULL, weekdayDayMin: 2, weekdayDayMax: 3, weekendDayMin: 2, weekendDayMax: 3, nightMin: 1, nightMax: 2 };
+  const category = { id: "c", name: "A", rules } as unknown as StaffCategory;
+  const base = generateForCategories(2026, 9, {}, [category], staff, {});
+
+  // fixăm primele 4 ture de lucru ale primelor 4 persoane
+  const prefs: Record<string, { unavailable: number[]; preferred: number[]; preferredShift: "any"; pinned: number[] }> = {};
+  const pinnedKeys: string[] = [];
+  for (const m of staff.slice(0, 4)) {
+    const days: number[] = [];
+    for (let d = 0; d < 31 && days.length < 4; d++) {
+      if (["Z", "N"].includes(base[`${m.id}:${d}`] ?? "")) {
+        days.push(d + 1);
+        pinnedKeys.push(`${m.id}:${d}`);
+      }
+    }
+    prefs[m.id] = { unavailable: [], preferred: [], preferredShift: "any", pinned: days };
+  }
+
+  const again = generateForCategories(2026, 9, base, [category], staff, prefs);
+  for (const k of pinnedKeys) assert.equal(again[k], base[k], `tura fixată ${k} rămâne`);
+  const v = validateSchedule(2026, 9, again, staff, prefs, rules);
+  assert.ok(!v.warnings.some((w) => w.includes("după noapte") || w.includes("repaus sub 24h")));
+
+  // Completează norma nu atinge turele fixate
+  const groups = buildGroups([category], staff, prefs);
+  const filled = fillNorm(2026, 9, again, groups, prefs);
+  for (const k of pinnedKeys) assert.equal(filled.schedule[k], base[k]);
+
+  // fixările se păstrează la salvare/încărcare
+  const storage = new MemoryStorage();
+  saveMonthData(storage, 2026, 9, { schedule: again, prefs, versions: [] });
+  const loaded = loadMonthData(storage, 2026, 9, staff);
+  assert.deepEqual(loaded.prefs.e0.pinned, prefs.e0.pinned);
 });
