@@ -138,6 +138,26 @@ function generateScheduleOnce(
   const previousPremium = staff.map((m) => previousMonthPremium(previous, m.id, year, month));
   const counts = staff.map((_, p) => ({ d: 0, t2: 0, n: 0, p: carryIn[p] }));
 
+  // Ture fixate (📌): vin deja puse în `pinnedOffDays`; se înregistrează în contoare și nu mai
+  // sunt mutate sau șterse de nicio fază.
+  const pinnedWork = new Set<string>();
+  staff.forEach((member, p) => {
+    for (let di = 0; di < dates.length; di++) {
+      const key = shiftKey(member.id, di);
+      const s = pinnedOffDays[key];
+      if (!isWorkShift(s)) continue;
+      pinnedWork.add(key);
+      adjustLoad(key, s, 1);
+      counts[p].p += lookupPremiumHours(premiumTable, di, s);
+      const holidayOvertime = holidayZOn && isHolidayDay[di] && s === "Z" && norms[p].shiftHours === 8;
+      if (holidayOvertime) continue; // orele suplimentare nu consumă norma
+      if (s === "N" || s === "T3") counts[p].n++;
+      else if (s === "T2") counts[p].t2++;
+      else counts[p].d++;
+    }
+  });
+  const isPinned = (p: number, di: number): boolean => pinnedWork.has(shiftKey(staff[p].id, di));
+
   const unavailable = (p: number, di: number): boolean =>
     Boolean(prefs[staff[p].id]?.unavailable.includes(di + 1));
 
@@ -502,7 +522,7 @@ function generateScheduleOnce(
           .map((_, q) => q)
           .filter((q) => {
             const s = out[shiftKey(staff[q].id, di)];
-            return !fixed[q] && (s === "Z" || s === "T1");
+            return !fixed[q] && !isPinned(q, di) && (s === "Z" || s === "T1");
           });
         if (occupants.length < dayCap(di)) {
           out[shiftKey(staff[p].id, di)] = dType;
@@ -548,7 +568,7 @@ function generateScheduleOnce(
       const dType = personDayShift(p);
       if (out[shiftKey(id, underIndex)] || unavailable(p, underIndex)) continue;
       for (let source = 0; source < dates.length; source++) {
-        if (out[shiftKey(id, source)] !== dType) continue;
+        if (out[shiftKey(id, source)] !== dType || isPinned(p, source)) continue;
         if (coverageLoad(source, "day") <= dayMin(source)) continue;
         delete out[shiftKey(id, source)];
         out[shiftKey(id, underIndex)] = dType;
@@ -574,7 +594,7 @@ function generateScheduleOnce(
         const id = staff[p].id;
         if (out[shiftKey(id, underIndex)] || unavailable(p, underIndex)) continue;
         for (let source = 0; source < dates.length; source++) {
-          if (out[shiftKey(id, source)] !== "T2") continue;
+          if (out[shiftKey(id, source)] !== "T2" || isPinned(p, source)) continue;
           if (coverageLoad(source, "t2") <= afternoonMin(source)) continue;
           delete out[shiftKey(id, source)];
           out[shiftKey(id, underIndex)] = "T2";
@@ -602,7 +622,7 @@ function generateScheduleOnce(
         const nType = personNightShift(p);
         if (out[shiftKey(id, underIndex)] || unavailable(p, underIndex)) continue;
         for (let source = 0; source < dates.length; source++) {
-          if (out[shiftKey(id, source)] !== nType) continue;
+          if (out[shiftKey(id, source)] !== nType || isPinned(p, source)) continue;
           if (coverageLoad(source, "night") <= rules.nightMin) continue;
           delete out[shiftKey(id, source)];
           out[shiftKey(id, underIndex)] = nType;
@@ -712,11 +732,11 @@ function generateScheduleOnce(
         const qId = staff[q].id;
         for (let a = 0; a < dates.length; a++) {
           const type = out[shiftKey(pId, a)];
-          if (!isWorkShift(type)) continue;
+          if (!isWorkShift(type) || isPinned(p, a)) continue;
           const hoursA = premiumTable[type][a];
           if (hoursA === 0 || out[shiftKey(qId, a)]) continue;
           for (let b = 0; b < dates.length; b++) {
-            if (out[shiftKey(qId, b)] !== type || out[shiftKey(pId, b)]) continue;
+            if (out[shiftKey(qId, b)] !== type || out[shiftKey(pId, b)] || isPinned(q, b)) continue;
             const hoursB = premiumTable[type][b];
             if (hoursB >= hoursA) continue;
 
@@ -868,11 +888,15 @@ export function generateForCategories(
     const groupIds = new Set(group.staff.map((m) => m.id));
     const groupPinned: Schedule = {};
     for (const [k, v] of Object.entries(currentSchedule)) {
-      if (v !== "C" && v !== "BO" && v !== "CFP" && v !== "L" && v !== "R") continue;
       const sep = k.lastIndexOf(":");
-      if (sep > 0 && groupIds.has(k.slice(0, sep))) {
-        groupPinned[k] = v;
-      }
+      if (sep <= 0) continue;
+      const staffId = k.slice(0, sep);
+      if (!groupIds.has(staffId)) continue;
+      const absence = v === "C" || v === "BO" || v === "CFP" || v === "L" || v === "R";
+      // Turele fixate (📌) rămân pe loc; celelalte ture de lucru se regenerează.
+      const pinnedWorkShift =
+        isWorkShift(v) && Boolean(prefs[staffId]?.pinned?.includes(Number(k.slice(sep + 1)) + 1));
+      if (absence || pinnedWorkShift) groupPinned[k] = v;
     }
     const generated = generateSchedule(
       year,

@@ -36,6 +36,7 @@ Aplicație web pentru planificarea turelor medicale (Next.js App Router + Tailwi
 - **Norma lunară** ajustată automat la concedii (`C`), concediu medical (`BO`), concediu fără plată (`CFP`) și compensatorii (`R`). O persoană în BO sau CFP toată luna are norma 0 și nu primește ture.
 - **Calcul exact pe minute** al orelor de weekend și sărbători legale din România (inclusiv noaptea 31 decembrie → 1 ianuarie și trecerea între luni), cu echilibrare între persoane pe două luni.
 - **Buton „Completează norma”** pentru persoanele rămase sub normă.
+- **Fixarea turelor (📌)**: o tură fixată rămâne neschimbată la „Generează” și la „Completează norma”; restul programului se reface în jurul ei.
 - **Drag-and-drop** pentru ture și pentru personal; butoane ↑ ↓ pentru telefon/tabletă.
 - **Undo / Redo**, versiuni salvate ale programului, validări și avertismente pe celule.
 - **Export**: Excel (CSV), calendar `.ics` per persoană, PDF/Tipărire A4 orizontal, backup complet JSON.
@@ -78,6 +79,7 @@ Apasă **✦ Generează** (pentru categoria selectată) sau **Generează tot**. 
 ### 6. Corectează manual
 - **Click pe o celulă**: în modul implicit, fiecare click trece prin Z → N → T1 → T2 → T3 → C → BO → CFP → L → R → gol. Dacă alegi o tură din selectorul de „pensulă”, click-ul pune (sau scoate) direct acea tură; „Șterge” golește celula.
 - **Trage o tură** peste altă celulă ca să le muți sau să le schimbi.
+- **Fixează o tură (📌):** alege „📌 Fixează” din selectarea rapidă și dă click pe o tură de lucru (Z, N, T1, T2, T3); apare un ac în colț. „Generează” și „Completează norma” nu o mută și nu o șterg, ci refac restul programului în jurul ei. Click din nou o scoate. „📌 Fixează tot” fixează tot ce vezi acum (util ca să regenerezi doar o parte), iar „Scoate fixările” le anulează. O tură fixată nu se poate muta prin drag-and-drop. Fixările sunt pe lună, se salvează în browser și intră în backup.
 - Celulele cu problemă (repaus insuficient, zi indisponibilă etc.) sunt marcate; trecând mouse-ul peste ele vezi motivul.
 - Sub tabel vezi acoperirea zilnică (☀ zi / ☾ noapte) și avertismentele lunii.
 - **Anulează / Refă** (↶ ↷, sau `Ctrl/⌘+Z` și `Ctrl/⌘+Shift+Z`) pentru ultimele 40 de modificări; `Ctrl/⌘+S` face backup.

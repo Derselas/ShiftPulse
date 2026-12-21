@@ -191,6 +191,9 @@ export function migratePreferencesKeys(
       ...(typeof pref.locationId === "string" && pref.locationId
         ? { locationId: pref.locationId }
         : {}),
+      ...(Array.isArray(pref.pinned) && pref.pinned.some(Number.isInteger)
+        ? { pinned: pref.pinned.filter(Number.isInteger) }
+        : {}),
     };
     if (/^\d+$/.test(k)) {
       const member = staff[Number(k)];

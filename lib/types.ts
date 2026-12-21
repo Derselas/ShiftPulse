@@ -91,6 +91,8 @@ export interface Preference {
   preferredShift: PreferredShift;
   /** Punctul de lucru al persoanei în luna respectivă (lipsă = primul punct al categoriei). */
   locationId?: string;
+  /** Zile (1-based) cu tura fixată (📌): „Generează” și „Completează norma” nu le mută și nu le șterg. */
+  pinned?: number[];
 }
 
 /** Map of `${staffId}` -> Preference (scoped per month) */
