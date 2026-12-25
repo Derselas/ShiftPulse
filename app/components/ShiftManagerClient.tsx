@@ -119,7 +119,9 @@ export function ShiftManagerClient() {
   const [dropHint, setDropHint] = useState<{ staffId?: string; groupKey?: string; after?: boolean } | null>(null);
   const [status, setStatus] = useState("Salvat local în browser");
   // Rămâne vizibil cât timp salvarea în browser nu funcționează (spațiu plin, mod privat etc.).
-  const [saveError, setSaveError] = useState(false);
+  const [monthSaveError, setMonthSaveError] = useState(false);
+  const [settingsSaveError, setSettingsSaveError] = useState(false);
+  const saveError = monthSaveError || settingsSaveError;
   const [past, setPast] = useState<Schedule[]>([]);
   const [future, setFuture] = useState<Schedule[]>([]);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -265,9 +267,9 @@ export function ShiftManagerClient() {
     if (loadedMonthRef.current !== activeMonthId) return;
     try {
       saveMonthData(localStorage, year, month, { schedule, prefs, versions });
-      setSaveError(false);
+      setMonthSaveError(false);
     } catch {
-      setSaveError(true);
+      setMonthSaveError(true);
       setStatus("Eroare la salvarea locală");
     }
   }, [schedule, prefs, versions, year, month, activeMonthId]);
@@ -277,8 +279,9 @@ export function ShiftManagerClient() {
     if (!hydratedGlobalRef.current) return;
     try {
       saveCategoriesAndStaff(localStorage, categories, staff);
+      setSettingsSaveError(false);
     } catch {
-      setSaveError(true);
+      setSettingsSaveError(true);
       setStatus("Eroare la salvarea setărilor");
     }
   }, [categories, staff]);
@@ -894,7 +897,7 @@ export function ShiftManagerClient() {
         saveMonthData(localStorage, Number(yStr), Number(mStr), data);
       }
     } catch {
-      setSaveError(true);
+      setSettingsSaveError(true);
       setStatus("Importul nu a putut fi salvat în browser (spațiu insuficient?)");
       return;
     }

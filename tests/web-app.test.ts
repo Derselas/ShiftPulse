@@ -1053,6 +1053,15 @@ test("avertisment „prea puține persoane” când acoperirea cere mai mulți o
   assert.ok(!valEnough.warnings.some((w) => w.includes("Prea puține persoane")));
 });
 
+test("avertismentul „prea puține persoane” ține cont de personalul doar pe zi (Z)", () => {
+  const rules = { ...RULES_12H_FULL, weekdayDayMin: 2, weekendDayMin: 2, nightMin: 1 };
+  const staff = DEFAULT_STAFF.slice(0, 8);
+  const prefs: Record<string, { unavailable: number[]; preferredShift: "any" | "Z" }> = {};
+  staff.forEach((m, i) => (prefs[m.id] = { unavailable: [], preferredShift: i < 4 ? "any" : "Z" }));
+  const val = validateSchedule(2027, 0, {}, staff, prefs as never, rules);
+  assert.ok(!val.warnings.some((w) => w.includes("Prea puține persoane")), "4 cu noapte + 4 doar zi ajung");
+});
+
 test("categorie mixtă 12h + 8h: personalul fix pe 8h cu noapte (T3) se numără la avertisment și la umplerea nopților", () => {
   const rules = { ...RULES_12H_SIMILAR, strictRotation: true };
   const staff = DEFAULT_STAFF.slice(0, 8);
