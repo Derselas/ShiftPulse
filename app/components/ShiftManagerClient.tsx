@@ -118,6 +118,10 @@ export function ShiftManagerClient() {
   const [dragStaffId, setDragStaffId] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<{ staffId?: string; groupKey?: string; after?: boolean } | null>(null);
   const [status, setStatus] = useState("Salvat local în browser");
+  // Rămâne vizibil cât timp salvarea în browser nu funcționează (spațiu plin, mod privat etc.).
+  const [monthSaveError, setMonthSaveError] = useState(false);
+  const [settingsSaveError, setSettingsSaveError] = useState(false);
+  const saveError = monthSaveError || settingsSaveError;
   const [past, setPast] = useState<Schedule[]>([]);
   const [future, setFuture] = useState<Schedule[]>([]);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -197,6 +201,8 @@ export function ShiftManagerClient() {
       // Fallback to defaults
     }
     setHydrated(true);
+    // Cere browserului să nu șteargă datele locale automat când e puțin spațiu.
+    navigator.storage?.persist?.().catch(() => {});
     const timer = setTimeout(() => {
       hydratedGlobalRef.current = true;
     }, 0);
@@ -261,7 +267,9 @@ export function ShiftManagerClient() {
     if (loadedMonthRef.current !== activeMonthId) return;
     try {
       saveMonthData(localStorage, year, month, { schedule, prefs, versions });
+      setMonthSaveError(false);
     } catch {
+      setMonthSaveError(true);
       setStatus("Eroare la salvarea locală");
     }
   }, [schedule, prefs, versions, year, month, activeMonthId]);
@@ -271,7 +279,9 @@ export function ShiftManagerClient() {
     if (!hydratedGlobalRef.current) return;
     try {
       saveCategoriesAndStaff(localStorage, categories, staff);
+      setSettingsSaveError(false);
     } catch {
+      setSettingsSaveError(true);
       setStatus("Eroare la salvarea setărilor");
     }
   }, [categories, staff]);
@@ -880,10 +890,16 @@ export function ShiftManagerClient() {
   };
 
   const applyImport = (result: ReturnType<typeof parseBackupJson>) => {
-    saveCategoriesAndStaff(localStorage, result.categories, result.staff);
-    for (const [mKey, data] of Object.entries(result.importedMonths)) {
-      const [yStr, mStr] = mKey.split("-");
-      saveMonthData(localStorage, Number(yStr), Number(mStr), data);
+    try {
+      saveCategoriesAndStaff(localStorage, result.categories, result.staff);
+      for (const [mKey, data] of Object.entries(result.importedMonths)) {
+        const [yStr, mStr] = mKey.split("-");
+        saveMonthData(localStorage, Number(yStr), Number(mStr), data);
+      }
+    } catch {
+      setSettingsSaveError(true);
+      setStatus("Importul nu a putut fi salvat în browser (spațiu insuficient?)");
+      return;
     }
     setCategories(result.categories);
     setStaff(result.staff);
@@ -1098,6 +1114,11 @@ export function ShiftManagerClient() {
           </div>
         </div>
       </header>
+      {saveError && (
+        <div role="alert" className="no-print border-b border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-800">
+          ⚠ Modificările NU se salvează în browser (spațiu plin sau mod privat). Descarcă acum „Backup complet JSON”, ca să nu pierzi munca.
+        </div>
+      )}
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-8">
         {/* Month Nav & Primary Actions */}
